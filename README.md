@@ -38,11 +38,8 @@
 │   ├── Oblig3
 │   │   └── Oblig3.html
 │   └── Oblig4
-│       ├── task1.txt
-│       ├── task2.txt
-│       ├── task3.txt
-│       ├── task4.txt
-│       └── remaining_work.md
+│       ├── Oblig4.html
+│       └── 2026-11-27 D2D oblig4 Screencast.mp4
 ├── pages
 │   ├── home.py
 │   ├── mapsPage.py
@@ -81,4 +78,6 @@ uv sync
 uv run streamlit run streamlit_app.py
 ```
 ^note parts will not function as secrets will not be provided
+
+The `Oblig/Oblig*/` HTML files reference their screencast `.mp4` by relative path, so open each HTML with the video file kept in the same folder (or clone the repo).
 

@@ -66,14 +66,10 @@ class HomePage:
         selected = st.session_state.get("selectedRegion", {})
         highlightIndex = None
         if selected.get("omrType") == frameType:
-            matches = geojson.index[
-                geojson["omrnr"] == selected.get("omrnr")
-            ].tolist()
+            matches = geojson.index[geojson["omrnr"] == selected.get("omrnr")].tolist()
             highlightIndex = int(matches[0]) if matches else None
 
-        deck, _ = deckMaker(
-            df=geojson, multiColor=True, highlightIndex=highlightIndex
-        )
+        deck, _ = deckMaker(df=geojson, multiColor=True, highlightIndex=highlightIndex)
         st.markdown(
             legendHtml(geojson, labelColumn="name", highlightIndex=highlightIndex),
             unsafe_allow_html=True,
@@ -88,7 +84,9 @@ class HomePage:
         )
 
     def renderPage(self):
-        st.set_page_config(page_title="Home", page_icon=":material/home:", layout="centered")
+        st.set_page_config(
+            page_title="Home", page_icon=":material/home:", layout="centered"
+        )
 
         applyMapSelection("homeMap")
 

@@ -59,9 +59,7 @@ def load_area_geometries() -> list[gpd.GeoDataFrame]:
     # Simplify slightly for smaller deck payloads at national zoom.
     frames = [el, no, vass]
     for frame in frames:
-        frame["geometry"] = frame.geometry.simplify(
-            0.005, preserve_topology=True
-        )
+        frame["geometry"] = frame.geometry.simplify(0.005, preserve_topology=True)
     return frames
 
 
@@ -97,9 +95,7 @@ def weatherByArea(
 
     rows = []
     for areaNr, region in WEATHER_AREAS[areaType]:
-        data = load_mongoDB_weather_data(
-            region=region, startDate=start, endDate=end
-        )
+        data = load_mongoDB_weather_data(region=region, startDate=start, endDate=end)
         if data.empty:
             value = float("nan")
         elif how == "sum":
@@ -208,9 +204,7 @@ def load_mongoDB_weather_data(
 
 
 @st.cache_data
-def load_NorgesBank_Data(
-    last: int = 5, start: str | None = None
-) -> pd.DataFrame:
+def load_NorgesBank_Data(last: int = 5, start: str | None = None) -> pd.DataFrame:
     """Download EUR/USD rates against NOK from Norges Bank.
 
     Parameters:
