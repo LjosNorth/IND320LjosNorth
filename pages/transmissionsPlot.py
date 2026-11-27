@@ -47,7 +47,7 @@ class TransmissionPlot:
 
     @staticmethod
     def yearStarts(dataFrame: pd.DataFrame) -> list[int]:
-        """Return the start year of every October -> September year in the data."""
+        """Return the start years of completed October -> September years."""
         if dataFrame.empty or "time" not in dataFrame.columns:
             return []
 
@@ -55,7 +55,17 @@ class TransmissionPlot:
             dataFrame["time"].dt.month >= 10,
             dataFrame["time"].dt.year - 1,
         )
-        return sorted(int(year) for year in startYears.unique())
+        years = sorted(int(year) for year in startYears.unique())
+
+        # Skip the current, incomplete hydrological year so the picker only
+        # offers years with a full October -> September record.
+        latest = dataFrame["time"].max()
+        complete = [
+            year
+            for year in years
+            if latest >= pd.Timestamp(year=year + 1, month=9, day=30)
+        ]
+        return complete or years[-2:]
 
     @staticmethod
     def yearLabel(startYear: int) -> str:

@@ -15,12 +15,14 @@ if im a good boy that does what I say I'm going to & remember the changes lol
 - **utils/fillingsForecast.py**: weekly/monthly SNARIMAX forecasts, exogenous weather/currency regressors, backtesting and quantile intervals
 - **utils/timezone_check.py**: reproducible checks for the four data sources
 - **static/map_style.json**: blank dark map style for the theme
+- **pages/guide.py**: plain-language reference for every control and variable, grouped by shared/explore/analysis/forecast/glossary
 - shared `st.session_state` for `selectedRegion` and `selectedPeriod`
 - weather-property selectors for the DCT/SPC and LOF analyses (temperature default)
 - 1° weather backfilled to MongoDB for 2015–2025 (120/131 grid cells; Open-Meteo quota limited the rest)
 
 ### Changed
-- merged Reservoir tables into Reservoir Figures (plot + LineChartColumn table + value map)
+- Transmission year picker now offers only completed October–September years
+  (2024–2025 and 2025–2026), hiding the partial current season.
 - moved the area selector into a left column on the analysis, weather and prediction pages
 - area selectors now seed from and write to the shared selection state
 - weather analysis page now has a right-hand weather map

@@ -33,9 +33,15 @@ pageReservoirPred = st.Page(
     icon=":material/online_prediction:",
 )
 
+pageGuide = st.Page(
+    "pages/guide.py",
+    title="Guide",
+    icon=":material/help:",
+)
+
 
 pages = {
-    "": [pageHome, pageMaps, pageTransmission],
+    "": [pageHome, pageMaps, pageGuide, pageTransmission],
     "Weather": [pageAnalysisWeather, pageCorrelation],
     "MagasinStatestikk": [
         pagePlots,

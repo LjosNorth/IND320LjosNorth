@@ -47,6 +47,7 @@
 │   ├── home.py
 │   ├── mapsPage.py
 │   ├── correlation.py
+│   ├── guide.py
 │   ├── plotData.py
 │   ├── reservoirAnalysis.py
 │   ├── reservoirPred.py
