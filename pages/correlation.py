@@ -221,6 +221,28 @@ class CorrelationPage:
             property, variable, lag, window = self.renderControls()
             self.renderChart(areaType, areaNr, property, variable, lag, window)
 
+            with st.expander("How to read this"):
+                st.markdown(
+                    """
+- **r** is the Pearson correlation over each rolling window. It runs
+  from −1 (opposite movements) through 0 (no linear relationship) to +1
+  (same movements). The sign matters more than small differences.
+- **Window length** controls smoothing. Short windows (8–13 weeks) react
+  quickly but are noisy and show large swings. Long windows (26–52 weeks)
+  are smoother and mainly capture the seasonal pattern.
+- **Weather lead** shifts the weather series forward. `0` compares the
+  same week; `4` asks whether weather four weeks earlier is associated
+  with filling today. A positive lag means weather leads.
+- **Filled degree vs weekly change**: the level is dominated by the
+  seasonal cycle, so it tends to correlate strongly with temperature.
+  The weekly change removes most of that seasonality and is better for
+  seeing short-term weather effects.
+- Data cover 2015–2025. Correlation is not causation: both variables can
+  follow the season, and relationships can change between wet and dry
+  years. Read the whole rolling line, not just the latest value.
+"""
+                )
+
     def run(self) -> None:
         """Run the page."""
         self.renderPage()

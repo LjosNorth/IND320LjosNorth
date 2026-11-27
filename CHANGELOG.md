@@ -6,7 +6,7 @@ if im a good boy that does what I say I'm going to & remember the changes lol
 ## [4.0] - 27-11-2026
 
 ### Added
-- **notebook/oblig4.ipynb**: currency function, timezone investigation, forecast tests and findings, structure sketch, AI-usage note, 477-word LOG draft and Streamlit implementation notes
+- **notebook/oblig4.ipynb**: currency function, timezone investigation, forecast tests and findings, structure sketch, AI-usage note, 411-word LOG draft and Streamlit implementation notes
 - **pages/mapsPage.py**: three-column map page with Price/Water/Weather colour modes, month aggregation, selected-area close-up and statistics
 - **pages/correlation.py**: sliding-window weather-vs-filling correlation prototype with selectable lag and window length
 - **pages/reservoirPred.py**: SNARIMAX forecast interface with selectable orders, exogenous sources, backtest, map-period sync, Plotly rollout animation and an 80% quantile band
@@ -17,7 +17,7 @@ if im a good boy that does what I say I'm going to & remember the changes lol
 - **static/map_style.json**: blank dark map style for the theme
 - shared `st.session_state` for `selectedRegion` and `selectedPeriod`
 - weather-property selectors for the DCT/SPC and LOF analyses (temperature default)
-- 1° weather backfill pipeline/run for 2015–2025 (Open-Meteo rate limited)
+- 1° weather backfilled to MongoDB for 2015–2025 (120/131 grid cells; Open-Meteo quota limited the rest)
 
 ### Changed
 - merged Reservoir tables into Reservoir Figures (plot + LineChartColumn table + value map)

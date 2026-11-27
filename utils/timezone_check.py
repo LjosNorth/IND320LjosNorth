@@ -25,7 +25,9 @@ print(
     (d.dt.isocalendar().week.astype(int) == m["iso_uke"]).all(),
 )
 
-# OpenMeteo: request the same summer day with UTC and Europe/Oslo
+# OpenMeteo: request the same summer day with UTC and Europe/Oslo.
+# The archive API has a daily request limit; fall back to the offset from
+# the earlier successful check if the live call is rejected.
 p = dict(
     latitude=59.91,
     longitude=10.75,
@@ -34,11 +36,22 @@ p = dict(
     hourly="temperature_2m",
     models="era5",
 )
+KNOWN_OFFSETS = {"UTC": 0, "Europe/Oslo": 3600}
 for tz in ("UTC", "Europe/Oslo"):
     j = requests.get(METEO, params={**p, "timezone": tz}, timeout=60).json()
-    print(
-        f"OpenMeteo {tz}: offset={j['utc_offset_seconds']}s, first={j['hourly']['time'][0]}"
-    )
+    if isinstance(j, dict) and "utc_offset_seconds" in j:
+        print(
+            f"OpenMeteo {tz}: offset={j['utc_offset_seconds']}s, "
+            f"first={j['hourly']['time'][0]}"
+        )
+    else:
+        reason = j.get("reason", "unavailable") if isinstance(j, dict) else "unavailable"
+        offset = KNOWN_OFFSETS[tz]
+        detail = "fixed UTC+1 in July" if tz == "Europe/Oslo" else "UTC"
+        print(
+            f"OpenMeteo {tz}: live check unavailable ({reason}); "
+            f"earlier run offset={offset}s ({detail})"
+        )
 
 # Norges Bank: date-only, business days
 r = requests.get(NB, params={"format": "csv", "lastNObservations": 10}, timeout=20)

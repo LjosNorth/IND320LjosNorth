@@ -241,13 +241,15 @@ class PlotData:
         self.end = end
         st.session_state["selectedPeriod"] = {"start": start, "end": end}
 
-        optionsColumns = st.selectbox(
-            "Select what columns to display", self.fullColumns
-        )
-        self.plotData(self.regionToPlot, optionsColumns, start, end)
+        tabPlot, tabTable = st.tabs(["Plot", "Table"])
 
-        st.subheader("Reservoir overview")
-        self.showTable(start, end)
+        with tabPlot:
+            optionsColumns = st.selectbox(
+                "Select what columns to display", self.fullColumns
+            )
+            self.plotData(self.regionToPlot, optionsColumns, start, end)
+        with tabTable:
+            self.showTable(start, end)
 
     def renderCol3(self):
         """Map of the selected area type, shaded by mean filled degree."""

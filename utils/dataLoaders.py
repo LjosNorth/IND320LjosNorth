@@ -5,7 +5,6 @@ Loads various data, is called elsewhere to be made use of
 import io
 from pathlib import Path
 
-import csv
 import geopandas as gpd
 import pandas as pd
 import requests
@@ -113,14 +112,6 @@ def weatherByArea(
 
 
 # loading the reservoirs data
-@st.cache_data
-def load_Reservoirs_cvs():
-    """WARN: legacy, use no longer"""
-    ROOT = Path(__file__).resolve().parent.parent
-    RESERVOIRS_FILE = ROOT / "data" / "reservoirs.csv"
-    return pd.read_csv(RESERVOIRS_FILE)
-
-
 @st.cache_data
 def _fetch_magazine_data():
     """Download the full Magasinstatistikk dataset once and cache it.

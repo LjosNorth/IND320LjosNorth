@@ -15,14 +15,13 @@
 │   │   ├── electricity_areas.*
 │   │   ├── precipitation_areas.*
 │   │   ├── README.md
-│   │   ├── samples
-│   │   │   ├── samples_NO*.csv
-│   │   │   ├── samples_VASS*.csv
-│   │   │   └── weather
-│   │   │       ├── NO
-│   │   │       ├── NO1 ... NO5
-│   │   │       └── VASS1 ... VASS3
-│   │   └── state
+│   │   └── samples
+│   │       ├── samples_NO*.csv
+│   │       ├── samples_VASS*.csv
+│   │       └── weather
+│   │           ├── NO
+│   │           ├── NO1 ... NO5
+│   │           └── VASS1 ... VASS3
 │   └── reservoirs.csv
 ├── notebooks
 │   ├── Oblig1.ipynb
@@ -39,10 +38,10 @@
 │   ├── Oblig3
 │   │   └── Oblig3.html
 │   └── Oblig4
-│       ├── task.txt
-│       ├── timezones.md
-│       ├── fillings_forecast.md
-│       ├── fillings_forecast.py
+│       ├── task1.txt
+│       ├── task2.txt
+│       ├── task3.txt
+│       ├── task4.txt
 │       └── remaining_work.md
 ├── pages
 │   ├── home.py

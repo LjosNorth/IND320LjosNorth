@@ -64,6 +64,7 @@ class ReservoirPrediction:
         tuple[int, int, int],
         tuple[int, int, int],
         bool,
+        bool,
     ]:
         """Render all inputs and return the forecast arguments."""
         magasin = load_magazine_data_api()
@@ -95,15 +96,29 @@ class ReservoirPrediction:
             maxHorizon, stepHorizon = (52, 2) if isWeekly else (24, 3)
 
             period = st.session_state.get("selectedPeriod")
-            linked = False
-            if period is not None:
-                linked = st.toggle(
-                    "Use map time frame",
-                    value=True,
-                    help=(
-                        "Train on the same months as the map's time slider "
-                        "on the Reservoir Figures page."
-                    ),
+            # If a shared period appears for the first time, default the
+            # link on. The marker lets a later manual "off" stick.
+            linkKey = "predLinkPeriod"
+            if period is not None and "predLinkInitialised" not in st.session_state:
+                st.session_state[linkKey] = True
+                st.session_state["predLinkInitialised"] = True
+
+            toggleArgs = dict(
+                disabled=period is None,
+                key=linkKey,
+                help=(
+                    "Train on the months selected on the Maps page or the "
+                    "Reservoir Figures time slider."
+                ),
+            )
+            if linkKey not in st.session_state:
+                toggleArgs["value"] = period is not None
+            linked = st.toggle("Use shared time frame", **toggleArgs)
+            if period is None:
+                linked = False
+                st.caption(
+                    "No shared period yet — set a month range on Maps or "
+                    "Reservoir Figures to enable this."
                 )
 
             origin = None
@@ -123,7 +138,19 @@ class ReservoirPrediction:
                     )
                     minLinked, maxLinked = 13, 300
                 history = min(max(span, minLinked), maxLinked)
-                origin = end.strftime("%Y-%m-%d")
+
+                # Use the last observed period at or before the map end,
+                # rather than the calendar month end.
+                series = load_magasin(region)
+                if not isWeekly:
+                    series = series.resample("ME").last()
+                trainingEnd = series.loc[:end].index.max()
+                origin = (
+                    pd.Timestamp(trainingEnd).strftime("%Y-%m-%d")
+                    if pd.notna(trainingEnd)
+                    else end.strftime("%Y-%m-%d")
+                )
+
                 unit = "weeks" if isWeekly else "months"
                 if span < minLinked:
                     historyNote = f", extended to {history} {unit}"
@@ -132,7 +159,7 @@ class ReservoirPrediction:
                 else:
                     historyNote = f" ({history} {unit})"
                 st.caption(
-                    f"Training window linked to map: "
+                    f"Training window linked to shared period: "
                     f"{start:%Y-%m} → {end:%Y-%m}{historyNote}"
                 )
                 horizon = st.slider(
@@ -159,43 +186,52 @@ class ReservoirPrediction:
                     step=stepHorizon,
                 )
 
-            option3, option4 = st.columns(2)
-            sources = option3.multiselect(
-                "Extra regressors",
-                ["weather", "currency"],
-                default=[],
+            animate = st.toggle(
+                "Animate forecast rollout",
+                value=False,
                 help=(
-                    "Weather needs the MongoDB weather collection, currency "
-                    "needs the Norges Bank API. Leave empty to use filling "
-                    "history only."
+                    "Start at the first forecast week and reveal the rest "
+                    "with Play."
                 ),
             )
-            backtest = False
-            if not linked:
-                backtest = option4.toggle(
-                    "Backtest from a past origin",
-                    value=False,
+
+            with st.expander("Advanced model settings"):
+                sources = st.multiselect(
+                    "Extra regressors",
+                    ["weather", "currency"],
+                    default=[],
                     help=(
-                        "Train up to an earlier week and compare the forecast "
-                        "with reality."
+                        "Weather needs the MongoDB weather collection, currency "
+                        "needs the Norges Bank API. Leave empty to use filling "
+                        "history only."
                     ),
                 )
 
-            if not linked and backtest:
-                series = load_magasin(region)
-                options = [
-                    date.strftime("%Y-%m-%d") for date in series.index[-24:]
-                ][::-1]
-                # Pick an origin far enough back that actuals exist for
-                # scoring, instead of the latest week (nothing to compare to).
-                origin = st.selectbox(
-                    "Forecast origin (last observed period)",
-                    options,
-                    index=min(horizon, len(options) - 1),
-                    help="The model only sees data up to this date.",
-                )
+                backtest = False
+                if not linked:
+                    backtest = st.toggle(
+                        "Backtest from a past origin",
+                        value=False,
+                        help=(
+                            "Train up to an earlier week and compare the "
+                            "forecast with reality."
+                        ),
+                    )
+                    if backtest:
+                        series = load_magasin(region)
+                        options = [
+                            date.strftime("%Y-%m-%d")
+                            for date in series.index[-24:]
+                        ][::-1]
+                        # Pick an origin far enough back that actuals exist
+                        # for scoring, instead of the latest week.
+                        origin = st.selectbox(
+                            "Forecast origin (last observed period)",
+                            options,
+                            index=min(horizon, len(options) - 1),
+                            help="The model only sees data up to this date.",
+                        )
 
-            with st.expander("Model orders"):
                 st.caption(
                     "Defaults from the notebook: (p, d, q) = (1, 1, 0) and "
                     "seasonal (sp, sd, sq) = (2, 1, 0)."
@@ -228,17 +264,23 @@ class ReservoirPrediction:
                     index=DEFAULT_SEASONAL_ORDER[2],
                 )
 
+                showIntervals = st.toggle(
+                    "10–90% quantile band",
+                    value=True,
+                    help=(
+                        "Lower/upper bands from River's quantile loss "
+                        "(10th-90th percentile)."
+                    ),
+                )
+
             order = (p, d, q)
             seasonalOrder = (sp, sd, sq)
-
-            showIntervals = st.toggle(
-                "80% confidence band",
-                value=True,
-                help=(
-                    "Lower/upper bands from River's quantile loss "
-                    "(10th-90th percentile)."
-                ),
-            )
+            if p == 0 and q == 0 and sp == 0 and sq == 0:
+                st.error(
+                    "Choose at least one AR or MA term "
+                    "(p, q, sp or sq)."
+                )
+                st.stop()
 
         return (
             region,
@@ -250,6 +292,7 @@ class ReservoirPrediction:
             order,
             seasonalOrder,
             showIntervals,
+            animate,
         )
 
     @staticmethod
@@ -272,9 +315,11 @@ class ReservoirPrediction:
         horizon: int,
         resolution: str,
         origin: str | None,
+        animate: bool = False,
     ) -> go.Figure:
         """Observed history, prediction and (for a backtest) the actuals."""
         unit = "weeks" if resolution == "weekly" else "months"
+        plotEnd = 1 if animate else len(result)
 
         fig = go.Figure()
         fig.add_trace(
@@ -288,8 +333,8 @@ class ReservoirPrediction:
         )
         fig.add_trace(
             go.Scatter(
-                x=result["date"],
-                y=result["prediction"] * 100,
+                x=result["date"].iloc[:plotEnd],
+                y=result["prediction"].iloc[:plotEnd] * 100,
                 mode="lines",
                 name="Forecast",
                 line=dict(color=MAUVE, width=2.4),
@@ -298,9 +343,9 @@ class ReservoirPrediction:
 
         hasBand = {"lower", "upper"}.issubset(result.columns)
         if hasBand:
-            bandX = list(result["date"])
-            bandUpper = list(result["upper"] * 100)
-            bandLower = list(result["lower"] * 100)
+            bandX = list(result["date"].iloc[:plotEnd])
+            bandUpper = list(result["upper"].iloc[:plotEnd] * 100)
+            bandLower = list(result["lower"].iloc[:plotEnd] * 100)
             fig.add_trace(
                 go.Scatter(
                     x=bandX + bandX[::-1],
@@ -309,7 +354,7 @@ class ReservoirPrediction:
                     fillcolor="rgba(192, 122, 148, 0.18)",
                     line=dict(width=0),
                     hoverinfo="skip",
-                    name="80% band",
+                    name="10–90% band",
                 )
             )
 
@@ -344,62 +389,53 @@ class ReservoirPrediction:
 
         # One frame per forecast week so Play reveals the prediction.
         frames = []
-        for step in range(1, len(result) + 1):
-            frameData = [
-                go.Scatter(
-                    x=result["date"].iloc[:step],
-                    y=result["prediction"].iloc[:step] * 100,
-                    mode="lines",
-                    name="Forecast",
-                    line=dict(color=MAUVE, width=2.4),
-                )
-            ]
-            frameTraces = [1]
-
-            if hasBand:
-                frameX = list(result["date"].iloc[:step])
-                frameUpper = list(result["upper"].iloc[:step] * 100)
-                frameLower = list(result["lower"].iloc[:step] * 100)
-                frameData.append(
+        if animate:
+            for step in range(1, len(result) + 1):
+                frameData = [
                     go.Scatter(
-                        x=frameX + frameX[::-1],
-                        y=frameUpper + frameLower[::-1],
-                        fill="toself",
-                        fillcolor="rgba(192, 122, 148, 0.18)",
-                        line=dict(width=0),
-                        hoverinfo="skip",
-                        name="80% band",
+                        x=result["date"].iloc[:step],
+                        y=result["prediction"].iloc[:step] * 100,
+                        mode="lines",
+                        name="Forecast",
+                        line=dict(color=MAUVE, width=2.4),
+                    )
+                ]
+                frameTraces = [1]
+
+                if hasBand:
+                    frameX = list(result["date"].iloc[:step])
+                    frameUpper = list(result["upper"].iloc[:step] * 100)
+                    frameLower = list(result["lower"].iloc[:step] * 100)
+                    frameData.append(
+                        go.Scatter(
+                            x=frameX + frameX[::-1],
+                            y=frameUpper + frameLower[::-1],
+                            fill="toself",
+                            fillcolor="rgba(192, 122, 148, 0.18)",
+                            line=dict(width=0),
+                            hoverinfo="skip",
+                            name="10–90% band",
+                        )
+                    )
+                    frameTraces.append(2)
+
+                frames.append(
+                    go.Frame(
+                        name=str(step),
+                        data=frameData,
+                        traces=frameTraces,
                     )
                 )
-                frameTraces.append(2)
-
-            frames.append(
-                go.Frame(
-                    name=str(step),
-                    data=frameData,
-                    traces=frameTraces,
-                )
-            )
-        fig.frames = frames
+            fig.frames = frames
 
         title = f"{region} filling forecast — {horizon} {unit} ahead"
         if origin is not None:
             title = f"{region} filling forecast from {origin} — {horizon} {unit} ahead"
 
-        fig.update_layout(
-            title=dict(text=title, y=0.98, yanchor="top"),
-            template=THEME,
-            height=560,
-            hovermode="x unified",
-            margin=dict(l=50, r=20, t=100, b=110),
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=1.02,
-                xanchor="right",
-                x=1,
-            ),
-            updatemenus=[
+        updatemenus = []
+        sliders = []
+        if animate:
+            updatemenus = [
                 dict(
                     type="buttons",
                     direction="left",
@@ -416,7 +452,7 @@ class ReservoirPrediction:
                                 None,
                                 dict(
                                     frame=dict(duration=140, redraw=True),
-                                    fromcurrent=False,
+                                    fromcurrent=True,
                                     transition=dict(duration=0),
                                 ),
                             ],
@@ -435,10 +471,10 @@ class ReservoirPrediction:
                         ),
                     ],
                 )
-            ],
-            sliders=[
+            ]
+            sliders = [
                 dict(
-                    active=len(frames) - 1,
+                    active=0,
                     currentvalue=dict(prefix=f"Forecast {unit}: "),
                     pad=dict(t=25),
                     len=0.85,
@@ -459,7 +495,23 @@ class ReservoirPrediction:
                         for step in range(1, len(frames) + 1)
                     ],
                 )
-            ],
+            ]
+
+        fig.update_layout(
+            title=dict(text=title, y=0.98, yanchor="top"),
+            template=THEME,
+            height=560 if animate else 520,
+            hovermode="x unified",
+            margin=dict(l=50, r=20, t=100, b=110 if animate else 45),
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="right",
+                x=1,
+            ),
+            updatemenus=updatemenus,
+            sliders=sliders,
         )
         fig.update_xaxes(title_text="Date")
         fig.update_yaxes(title_text="Filled degree (%)")
@@ -479,6 +531,7 @@ class ReservoirPrediction:
             order,
             seasonalOrder,
             showIntervals,
+            animate,
         ) = self.renderControls()
 
         try:
@@ -502,12 +555,30 @@ class ReservoirPrediction:
         shown = self.historyFrame(region, history, resolution, origin)
         unit = "weeks" if resolution == "weekly" else "months"
 
+        if showIntervals and not {"lower", "upper"}.issubset(result.columns):
+            st.info(
+                "The quantile band could not be fitted for this setting; "
+                "showing the point forecast only."
+            )
+
         st.plotly_chart(
-            self.forecastFigure(region, result, shown, horizon, resolution, origin),
+            self.forecastFigure(
+                region,
+                result,
+                shown,
+                horizon,
+                resolution,
+                origin,
+                animate=animate,
+            ),
             width="stretch",
             theme=None,
         )
-        st.caption("Press ▶ Play or drag the slider to reveal the forecast week by week.")
+        if animate:
+            st.caption(
+                "Press ▶ Play or drag the slider to reveal the forecast "
+                "week by week."
+            )
 
         known = result.dropna(subset=["actual"])
         errors = (known["prediction"] - known["actual"]) * 100
@@ -548,7 +619,7 @@ class ReservoirPrediction:
         if {"lower", "upper"}.issubset(result.columns):
             bandWidth = (result["upper"] - result["lower"]).mean() * 100
             st.caption(
-                f"80% quantile band · mean width {bandWidth:.1f} pp"
+                f"10–90% quantile band · mean width {bandWidth:.1f} pp"
             )
 
         with st.expander("How to read MAE and RMSE"):
@@ -598,7 +669,7 @@ class ReservoirPrediction:
                 "for monthly data). The target is the Magasinstatistikk "
                 "filling degree from NVE. Optional weather and currency "
                 "regressors are lagged one period so only past information "
-                "is used. The 80% band comes from River's "
+                "is used. The 10–90% quantile band comes from River's "
                 "`optim.losses.Quantile` (10th/90th percentile models), "
                 "centred on the point forecast."
             )

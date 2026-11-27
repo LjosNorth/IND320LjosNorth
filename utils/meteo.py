@@ -285,8 +285,12 @@ def fetch_cell_weather(
             response = requests.get(ARCHIVE_URL, params=params, timeout=180)
 
             if response.status_code == 429:
-                retry = int(response.headers.get("Retry-After", 60))
-                print(f"Rate limited. Sleeping {retry}s...")
+                try:
+                    retry = int(float(response.headers.get("Retry-After", 60)))
+                except (TypeError, ValueError):
+                    retry = 60
+                retry = min(max(retry, 1), 3600)
+                print(f"Rate limited. Sleeping {retry}s...", flush=True)
                 time.sleep(retry)
                 continue
 
@@ -315,16 +319,33 @@ def fetch_cell_weather(
         batch_df.to_parquet(batch_file, index=False)
         frames.append(batch_df)
 
-        print(f"Downloaded cells {batch_start}-{batch_end - 1} ({len(batch)} cells)")
+        print(
+            f"Downloaded cells {batch_start}-{batch_end - 1} ({len(batch)} cells)",
+            flush=True,
+        )
 
-        # Stay inside the 600/minute limit.
+        # Stay inside the 600/minute limit. The reset header is usually a
+        # Unix timestamp, but guard against seconds/ms and absurd values.
         remaining = float(response.headers.get("X-RateLimit-Remaining", 600))
-        reset = int(response.headers.get("X-RateLimit-Reset", time.time() + 60))
-        next_cost = len(batch) * cost_per_cell
+        reset_header = response.headers.get("X-RateLimit-Reset")
+        try:
+            reset = float(reset_header) if reset_header else time.time() + 60
+        except (TypeError, ValueError):
+            reset = time.time() + 60
+        if reset > 1e11:  # epoch milliseconds
+            reset /= 1000.0
 
+        now = time.time()
+        if reset <= now or reset > now + 3600:
+            reset = now + 60
+
+        next_cost = len(batch) * cost_per_cell
         if remaining < next_cost:
-            sleep_for = max(0, reset - time.time()) + 1
-            print(f"Minute limit nearly empty - sleeping {sleep_for:.0f}s...")
+            sleep_for = min(3600.0, max(1.0, reset - now + 1))
+            print(
+                f"Minute limit nearly empty - sleeping {sleep_for:.0f}s...",
+                flush=True,
+            )
             time.sleep(sleep_for)
 
     cell_daily = pd.concat(frames, ignore_index=True)

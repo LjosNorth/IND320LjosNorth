@@ -185,7 +185,15 @@ def forecast_fillings(
     # Regressors are lagged one period so only past information is used.
     raw_exog = load_exogenous(region, sources, train.index[0], train.index[-1])
     if resolution == "monthly":
-        raw_exog = raw_exog.resample("ME").mean()
+        if raw_exog.empty:
+            raw_exog = raw_exog.resample("ME").mean()
+        else:
+            # precipitation is a total, temperature/wind are averages
+            aggregation = {
+                column: "sum" if "precip" in column.lower() else "mean"
+                for column in raw_exog.columns
+            }
+            raw_exog = raw_exog.resample("ME").agg(aggregation)
     raw_exog = raw_exog.reindex(train.index).ffill()
     exog = raw_exog.shift(1).dropna(axis=1, how="all").fillna(0.0)
 
@@ -240,13 +248,17 @@ def forecast_fillings(
 
     lower = upper = None
     if intervals is not None:
-        lowQuantile, highQuantile = intervals
-        lower = fitForecast(optim.losses.Quantile(lowQuantile))
-        upper = fitForecast(optim.losses.Quantile(highQuantile))
-        # The quantile models are fitted on levels; make sure the band
-        # brackets the point forecast.
-        lower = lower.combine(predictions, min)
-        upper = upper.combine(predictions, max)
+        try:
+            lowQuantile, highQuantile = intervals
+            lower = fitForecast(optim.losses.Quantile(lowQuantile))
+            upper = fitForecast(optim.losses.Quantile(highQuantile))
+            # The quantile models are fitted on levels; make sure the band
+            # brackets the point forecast.
+            lower = lower.combine(predictions, min)
+            upper = upper.combine(predictions, max)
+        except Exception:
+            # A failed quantile fit should not take the point forecast down.
+            lower = upper = None
 
     # Actual values where they are already known (used for backtesting).
     actual = load_magasin(region).resample(freq).last()

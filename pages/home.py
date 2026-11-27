@@ -115,6 +115,31 @@ Use the sidebar to explore the site's various visualisations of statistics and a
 """
         )
 
+        with st.expander("Data sources"):
+            st.markdown(
+                """
+- **Magasinstatistikk (NVE)** — reservoir filling, capacity and volume are
+  downloaded live from the NVE API and cached in the app.
+- **Open-Meteo** — daily weather is downloaded and curated in the notebook
+  pipeline (`utils/meteo.py`) and stored in MongoDB. The Streamlit pages read
+  the curated 2015–2025 1° archive from the database instead of calling the
+  API on every interaction.
+- **ENTSO-E** — cross-border transmission data is ingested through the
+  notebook/Spark workflow and stored in MongoDB; the transmission page reads
+  it from there.
+- **Norges Bank** — EUR/NOK and USD/NOK rates are downloaded live when the
+  currency regressor is selected on the forecast page.
+- **Area geometry** — the NVE shapefiles were converted to GeoJSON and are
+  served from `data/regions/`; the blank map style lives in
+  `static/map_style.json`.
+
+Reservoir filling and currency are live; weather and transmission are
+curated snapshots in MongoDB. The weather archive covers 2015–2025 at 1°
+resolution (120 of 131 grid cells; the rest were limited by Open-Meteo's
+daily quota).
+"""
+            )
+
         # LAST ELEMENT:
         with st.expander("Solve this maze!"):
             st.text(ASCII_MAZE, text_alignment="center", width="stretch")
