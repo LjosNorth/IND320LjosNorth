@@ -5,6 +5,7 @@ import streamlit as st
 import plotly.express as px
 
 from utils.dataLoaders import load_mongoDB_transmission_data
+from utils.plotTheme import TEXT, apply_theme
 
 # [column towards Norway, column away from Norway]
 CONNECTIONS = {
@@ -46,7 +47,7 @@ class TransmissionPlot:
 
     @staticmethod
     def yearStarts(dataFrame: pd.DataFrame) -> list[int]:
-        """Return the start year of every October -> September year in the data."""
+        """Return the start years of completed October -> September years."""
         if dataFrame.empty or "time" not in dataFrame.columns:
             return []
 
@@ -54,7 +55,17 @@ class TransmissionPlot:
             dataFrame["time"].dt.month >= 10,
             dataFrame["time"].dt.year - 1,
         )
-        return sorted(int(year) for year in startYears.unique())
+        years = sorted(int(year) for year in startYears.unique())
+
+        # Skip the current, incomplete hydrological year so the picker only
+        # offers years with a full October -> September record.
+        latest = dataFrame["time"].max()
+        complete = [
+            year
+            for year in years
+            if latest >= pd.Timestamp(year=year + 1, month=9, day=30)
+        ]
+        return complete or years[-2:]
 
     @staticmethod
     def yearLabel(startYear: int) -> str:
@@ -84,7 +95,13 @@ class TransmissionPlot:
             names="category",
             title=f"{label} · {rangeLabel}",
         )
-        st.plotly_chart(fig, use_container_width=True)
+        fig.update_traces(
+            textinfo="label+percent",
+            textfont=dict(color=TEXT),
+            marker=dict(line=dict(color=TEXT, width=1)),
+        )
+        apply_theme(fig)
+        st.plotly_chart(fig, use_container_width=True, theme=None)
 
     def lineChart(self, dataFrame: pd.DataFrame, columns: list[str]):
         """Daily averages keep the plot readable (same as the notebook)."""
@@ -95,7 +112,9 @@ class TransmissionPlot:
             .reset_index()
         )
         fig = px.line(dataFrame, x="time", y=columns)
-        st.plotly_chart(fig, use_container_width=True)
+        fig.update_layout(hovermode="x unified", yaxis_title="MW")
+        apply_theme(fig)
+        st.plotly_chart(fig, use_container_width=True, theme=None)
 
     def renderCol1(self):
         """Connection + year controls and the in/out pie chart."""
@@ -159,7 +178,7 @@ class TransmissionPlot:
         """render the page"""
         st.set_page_config(
             page_title="Transmission plots",
-            page_icon="📈",
+            page_icon=":material/electric_bolt:",
             layout="wide",
         )
 
