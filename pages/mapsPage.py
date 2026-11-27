@@ -6,7 +6,7 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-from utils.areaSelect import clickedArea, setSelectedRegion
+from utils.areaSelect import applyMapSelection
 from utils.dataLoaders import (
     WEATHER_PROPERTIES,
     load_area_geometries,
@@ -287,9 +287,7 @@ class MapsPage:
         """Render the map, selected-area close-up and statistics."""
         st.set_page_config(page_title="Maps", page_icon=":material/map:", layout="wide")
 
-        clicked = clickedArea("mapsMap")
-        if clicked:
-            setSelectedRegion(*clicked)
+        applyMapSelection("mapsMap")
 
         st.title("Maps")
         st.caption(

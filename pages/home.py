@@ -5,7 +5,7 @@ landing page with the area map and a short welcome
 
 import streamlit as st
 
-from utils.areaSelect import clickedArea, setSelectedRegion
+from utils.areaSelect import applyMapSelection
 from utils.dataLoaders import load_area_geometries
 from utils.MapHelper import deckMaker, legendHtml
 
@@ -90,9 +90,7 @@ class HomePage:
     def renderPage(self):
         st.set_page_config(page_title="Home", page_icon=":material/home:", layout="centered")
 
-        clicked = clickedArea("homeMap")
-        if clicked:
-            setSelectedRegion(*clicked)
+        applyMapSelection("homeMap")
 
         st.title("IND320 project webpage", text_alignment="center")
         st.markdown(

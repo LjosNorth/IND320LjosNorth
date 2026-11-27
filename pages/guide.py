@@ -25,6 +25,10 @@ it. That is why the area selector on another page may already be filled in.
 The app keeps two shared values: `selectedRegion` (`omrType`, `omrnr`) and
 `selectedPeriod` (`start`, `end`). Changing one here updates the pages that
 read it.
+
+A map click is applied **once**. After it sets the area you can still change
+the area type or number with the radios on the same page; a rerun does not
+restore the old click.
 """
         )
 
@@ -142,7 +146,9 @@ anomaly decision more local and more sensitive to noise.
 
 The **weather map** uses the same property and a month range; it aggregates
 that property per area using a mean (temperature, wind) or sum
-(precipitation).
+(precipitation). This page is intentionally limited to the **2024** weather
+archive, so the analyses and the map describe one complete year rather than
+mixing seasons from 2015–2025.
 """
             )
 

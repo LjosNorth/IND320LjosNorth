@@ -34,6 +34,9 @@ if im a good boy that does what I say I'm going to & remember the changes lol
 
 ### Fixed
 - map click parsing for pydeck's full GeoJSON feature objects
+- stale pydeck selection no longer overwrites the area radios: a click is
+  applied once, then the radios can change the region normally
+- Weather Analysis is limited to the 2024 archive (analyses and map)
 - session-state/widget seeding so selection follows the user across pages
 - home page typo
 - stale map overview/sidebar icons and the duplicated tables page

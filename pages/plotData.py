@@ -8,10 +8,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from utils.areaSelect import (
+    applyMapSelection,
     areaSelector,
-    clickedArea,
     filterArea,
-    setSelectedRegion,
 )
 from utils.dataLoaders import load_area_geometries, load_magazine_data_api
 from utils.MapHelper import deckMaker, legendHtml
@@ -309,9 +308,7 @@ class PlotData:
             layout="wide",
         )
 
-        clicked = clickedArea("resPlotMap")
-        if clicked:
-            setSelectedRegion(*clicked)
+        applyMapSelection("resPlotMap")
 
         col1, col2, col3 = st.columns([0.35, 2, 1.5])
 

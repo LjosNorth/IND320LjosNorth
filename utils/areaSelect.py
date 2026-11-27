@@ -52,6 +52,26 @@ def clickedArea(mapKey: str) -> tuple[str, int] | None:
     return None
 
 
+def applyMapSelection(mapKey: str) -> tuple[str, int] | None:
+    """Apply a map click once and ignore stale selection state.
+
+    Pydeck keeps the last selection in session state, so without this guard
+    every rerun would re-apply the old clicked area and overwrite a user's
+    change through the area radios.
+    """
+    clicked = clickedArea(mapKey)
+    if clicked is None:
+        return None
+
+    seenKey = f"mapSelectionSeen_{mapKey}"
+    if st.session_state.get(seenKey) == clicked:
+        return None
+
+    st.session_state[seenKey] = clicked
+    setSelectedRegion(*clicked)
+    return clicked
+
+
 def _onTypeChange() -> None:
     """Radio callback: reset the number until the page can resolve it."""
     areaType = st.session_state[AREA_TYPE_KEY]

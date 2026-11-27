@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from utils.Analysis import dct_spc_outliers, lof_anomalies
-from utils.areaSelect import areaSelector, clickedArea, setSelectedRegion
+from utils.areaSelect import applyMapSelection, areaSelector
 from utils.dataLoaders import (
     WEATHER_PROPERTIES,
     load_area_geometries,
@@ -225,8 +225,8 @@ class WeatherAnalysis:
         self.weather = (
             load_mongoDB_weather_data(
                 region=self.region,
-                startDate="2015-01-01",
-                endDate="2025-12-31",
+                startDate="2024-01-01",
+                endDate="2024-12-31",
             )
             .set_index("time")
             .sort_index()
@@ -248,9 +248,7 @@ class WeatherAnalysis:
 
         magasin = load_magazine_data_api()
 
-        clicked = clickedArea("weatherMap")
-        if clicked:
-            setSelectedRegion(*clicked)
+        applyMapSelection("weatherMap")
 
         col1, col2, col3 = st.columns([0.3, 2, 1.2])
         with col1:
