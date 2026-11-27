@@ -20,6 +20,18 @@ from sklearn.preprocessing import StandardScaler
 from statsmodels.tsa.seasonal import STL
 from plotly.subplots import make_subplots
 
+from utils.plotTheme import (
+    AVOCADO,
+    COLORSCALE,
+    GOLD,
+    MAUVE,
+    MUTED,
+    ORANGE,
+    TEAL,
+    TEXT,
+    THEME,
+)
+
 
 @dataclass
 class AnalysisResult:
@@ -33,12 +45,12 @@ class AnalysisResult:
 def _base_layout(fig: Figure, title: str, y_title: str) -> None:
     """Apply the shared Plotly layout used by the analysis figures."""
     fig.update_layout(
-        title=title,
+        title=dict(text=title, y=0.98, yanchor="top"),
         xaxis_title="Date",
         yaxis_title=y_title,
-        template="plotly_white",
+        template=THEME,
         hovermode="x unified",
-        margin=dict(l=45, r=20, t=55, b=45),
+        margin=dict(l=45, r=20, t=100, b=45),
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -53,8 +65,10 @@ def dct_spc_outliers(
     series: pd.Series,
     cutoff_days: int = 30,
     n_sigma: float = 3.0,
+    variable: str = "Precipitation",
+    unit: str = "mm",
 ) -> AnalysisResult:
-    """Flag daily precipitation outliers with DCT + robust SPC.
+    """Flag daily outliers with DCT + robust SPC.
 
     The seasonal cycle is removed with a DCT high-pass filter. The
     residual (SATV) is used to estimate robust SPC bounds; the SATV
@@ -63,11 +77,15 @@ def dct_spc_outliers(
     Parameters
     ----------
     series : pandas.Series
-        Daily precipitation with a DatetimeIndex.
+        Daily values with a DatetimeIndex.
     cutoff_days : int, optional
         Periods longer than this are removed. Default is 30.
     n_sigma : float, optional
         Width of the SPC band in robust standard deviations. Default is 3.
+    variable : str, optional
+        Display name of the series, e.g. "Temperature".
+    unit : str, optional
+        Unit shown on the y axis, e.g. "°C".
 
     Returns
     -------
@@ -112,8 +130,8 @@ def dct_spc_outliers(
             x=series.index,
             y=x,
             mode="lines",
-            name="Daily precipitation",
-            line=dict(color="#1f77b4", width=1.5),
+            name=f"Daily {variable.lower()}",
+            line=dict(color=ORANGE, width=1.5),
         )
     )
     fig.add_trace(
@@ -122,7 +140,7 @@ def dct_spc_outliers(
             y=lower,
             mode="lines",
             name=f"SPC lower ({n_sigma}σ)",
-            line=dict(color="black", dash="dash", width=1),
+            line=dict(color=MUTED, dash="dash", width=1),
         )
     )
     fig.add_trace(
@@ -131,7 +149,7 @@ def dct_spc_outliers(
             y=upper,
             mode="lines",
             name=f"SPC upper ({n_sigma}σ)",
-            line=dict(color="black", dash="dash", width=1),
+            line=dict(color=MUTED, dash="dash", width=1),
         )
     )
     fig.add_trace(
@@ -140,13 +158,13 @@ def dct_spc_outliers(
             y=x[outliers],
             mode="markers",
             name="Outlier",
-            marker=dict(color="crimson", size=7, line=dict(width=0)),
+            marker=dict(color=GOLD, size=7, line=dict(width=0)),
         )
     )
     _base_layout(
         fig,
-        f"Precipitation outliers — DCT + SPC (cutoff={cutoff_days} days, {n_sigma}σ)",
-        "Precipitation (mm)",
+        f"{variable} outliers — DCT + SPC (cutoff={cutoff_days} days, {n_sigma}σ)",
+        f"{variable} ({unit})",
     )
 
     stats = {
@@ -175,17 +193,23 @@ def lof_anomalies(
     series: pd.Series,
     contamination: float = 0.01,
     n_neighbors: int = 20,
+    variable: str = "Temperature",
+    unit: str = "°C",
 ) -> AnalysisResult:
-    """Flag daily temperature anomalies with Local Outlier Factor.
+    """Flag daily anomalies with Local Outlier Factor.
 
     Parameters
     ----------
     series : pandas.Series
-        Daily temperature with a DatetimeIndex.
+        Daily values with a DatetimeIndex.
     contamination : float, optional
         Expected share of anomalies. Default is 0.01.
     n_neighbors : int, optional
         Number of neighbours used by LOF. Default is 20.
+    variable : str, optional
+        Display name of the series, e.g. "Temperature".
+    unit : str, optional
+        Unit shown on the y axis, e.g. "°C".
 
     Returns
     -------
@@ -217,8 +241,8 @@ def lof_anomalies(
             x=series.index,
             y=series,
             mode="lines",
-            name="Daily temperature",
-            line=dict(color="#ff7f0e", width=1.5),
+            name=f"Daily {variable.lower()}",
+            line=dict(color=GOLD, width=1.5),
         )
     )
     fig.add_trace(
@@ -227,13 +251,13 @@ def lof_anomalies(
             y=series[anomalies],
             mode="markers",
             name="Anomaly",
-            marker=dict(color="crimson", size=8, line=dict(width=0)),
+            marker=dict(color=MAUVE, size=8, line=dict(width=0)),
         )
     )
     _base_layout(
         fig,
-        f"Temperature anomalies — LOF (contamination={contamination:.0%})",
-        "Temperature (°C)",
+        f"{variable} anomalies — LOF (contamination={contamination:.0%})",
+        f"{variable} ({unit})",
     )
 
     stats = {
@@ -337,7 +361,7 @@ def stl_decomposition(
             y=observed,
             mode="lines",
             name="Observed",
-            line=dict(color="#1f77b4"),
+            line=dict(color=ORANGE),
         ),
         row=1,
         col=1,
@@ -348,7 +372,7 @@ def stl_decomposition(
             y=trend_values,
             mode="lines",
             name="Trend",
-            line=dict(color="#ff7f0e"),
+            line=dict(color=GOLD),
         ),
         row=2,
         col=1,
@@ -359,7 +383,7 @@ def stl_decomposition(
             y=seasonal_values,
             mode="lines",
             name="Seasonal",
-            line=dict(color="#2ca02c"),
+            line=dict(color=AVOCADO),
         ),
         row=3,
         col=1,
@@ -370,7 +394,7 @@ def stl_decomposition(
             y=residual,
             mode="lines",
             name="Residual",
-            line=dict(color="#d62728"),
+            line=dict(color=TEAL),
         ),
         row=4,
         col=1,
@@ -380,7 +404,7 @@ def stl_decomposition(
             f"STL decomposition (period={period}, seasonal={seasonal}, "
             f"trend={trend}, robust={robust})"
         ),
-        template="plotly_white",
+        template=THEME,
         height=900,
         showlegend=False,
         hovermode="x unified",
@@ -493,8 +517,12 @@ def spectrogram_plot(
             x=dates,
             y=freqs,
             z=power_db,
-            colorscale="Viridis",
-            colorbar=dict(title="Power (dB)"),
+            colorscale=COLORSCALE,
+            colorbar=dict(
+                title=dict(text="Power (dB)", font=dict(color=TEXT)),
+                tickfont=dict(color=MUTED),
+                outlinecolor=TEXT,
+            ),
             hovertemplate=(
                 "Date=%{x}<br>"
                 "Frequency=%{y:.4f} cycles/week<br>"
@@ -506,7 +534,7 @@ def spectrogram_plot(
         title=(f"Spectrogram (window={nperseg} weeks, overlap={overlap:.0%})"),
         xaxis_title="Date",
         yaxis_title="Frequency (cycles/week)",
-        template="plotly_white",
+        template=THEME,
         height=500,
         margin=dict(l=50, r=20, t=55, b=45),
     )

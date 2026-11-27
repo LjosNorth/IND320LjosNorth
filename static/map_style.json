@@ -1,0 +1,12 @@
+{
+  "version": 8,
+  "name": "groovy-dark",
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#1a1410" }
+    }
+  ]
+}

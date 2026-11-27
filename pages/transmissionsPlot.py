@@ -5,6 +5,7 @@ import streamlit as st
 import plotly.express as px
 
 from utils.dataLoaders import load_mongoDB_transmission_data
+from utils.plotTheme import TEXT, apply_theme
 
 # [column towards Norway, column away from Norway]
 CONNECTIONS = {
@@ -84,7 +85,13 @@ class TransmissionPlot:
             names="category",
             title=f"{label} · {rangeLabel}",
         )
-        st.plotly_chart(fig, use_container_width=True)
+        fig.update_traces(
+            textinfo="label+percent",
+            textfont=dict(color=TEXT),
+            marker=dict(line=dict(color=TEXT, width=1)),
+        )
+        apply_theme(fig)
+        st.plotly_chart(fig, use_container_width=True, theme=None)
 
     def lineChart(self, dataFrame: pd.DataFrame, columns: list[str]):
         """Daily averages keep the plot readable (same as the notebook)."""
@@ -95,7 +102,9 @@ class TransmissionPlot:
             .reset_index()
         )
         fig = px.line(dataFrame, x="time", y=columns)
-        st.plotly_chart(fig, use_container_width=True)
+        fig.update_layout(hovermode="x unified", yaxis_title="MW")
+        apply_theme(fig)
+        st.plotly_chart(fig, use_container_width=True, theme=None)
 
     def renderCol1(self):
         """Connection + year controls and the in/out pie chart."""
@@ -159,7 +168,7 @@ class TransmissionPlot:
         """render the page"""
         st.set_page_config(
             page_title="Transmission plots",
-            page_icon="📈",
+            page_icon=":material/electric_bolt:",
             layout="wide",
         )
 

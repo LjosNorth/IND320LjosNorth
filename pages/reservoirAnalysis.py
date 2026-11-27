@@ -25,7 +25,7 @@ class ReservoirAnalysis:
             trend=trend,
             robust=robust,
         )
-        st.plotly_chart(stlAnalysis.fig)
+        st.plotly_chart(stlAnalysis.fig, theme=None)
 
         metric1, metric2, metric3, metric4 = st.columns(4)
         metric1.metric(
@@ -57,16 +57,14 @@ class ReservoirAnalysis:
     def rendertab2(self) -> None:
         option1, option2 = st.columns(2)
         window = option1.slider("Pick window length", 8, 104, value=52)
-        overlap = option2.slider(
-            "Pick overlap", 0.0, 0.9, value=0.5, step=0.1
-        )
+        overlap = option2.slider("Pick overlap", 0.0, 0.9, value=0.5, step=0.1)
 
         spectrogramAnalysis = spectrogram_plot(
             self.filled_degree,
             window=window,
             overlap=overlap,
         )
-        st.plotly_chart(spectrogramAnalysis.fig)
+        st.plotly_chart(spectrogramAnalysis.fig, theme=None)
 
         metric1, metric2, metric3 = st.columns(3)
         metric1.metric(
@@ -95,36 +93,43 @@ class ReservoirAnalysis:
         """render page"""
 
         magasin = load_magazine_data_api("1995-01-01", "2024-12-31")
-        areaType, areaNr = areaSelector(magasin, "reservoirAnalysis")
 
-        series = magasin[
-            (magasin["omrType"] == areaType) & (magasin["omrnr"] == areaNr)
-        ]
+        col1, col2, col3 = st.columns([0.3, 3, 0.3])
+        with col1:
+            areaType, areaNr = areaSelector(magasin, "reservoirAnalysis")
+            label = "Norway total" if areaType == "NO" else f"{areaType} area {areaNr}"
+            st.caption(f"Showing {label}")
 
-        self.filled_degree = (
-            series.set_index("date (y-m-d)")["filled degree"]
-            .sort_index()
-            .dropna()
-            * 100
-        )
+        with col2:
+            series = magasin[
+                (magasin["omrType"] == areaType) & (magasin["omrnr"] == areaNr)
+            ]
 
-        if self.filled_degree.empty:
-            st.info(f"No filling degree data for {areaType} {areaNr}.")
-            st.stop()
+            self.filled_degree = (
+                series.set_index("date (y-m-d)")["filled degree"].sort_index().dropna()
+                * 100
+            )
 
-        tab1, tab2 = st.tabs(["STL", "Spectrogram"])
-        with tab1:
-            self.rendertab1()
+            if self.filled_degree.empty:
+                st.info(f"No filling degree data for {areaType} {areaNr}.")
+                return
 
-        with tab2:
-            self.rendertab2()
+            tab1, tab2 = st.tabs(["STL", "Spectrogram"])
+            with tab1:
+                self.rendertab1()
+
+            with tab2:
+                self.rendertab2()
+
+        with col3:
+            pass
 
     def run(self) -> None:
         """renders the page"""
         st.set_page_config(
             page_title="Reservoir Analysis",
-            page_icon="🔬",
-            layout="centered",
+            page_icon=":material/science:",
+            layout="wide",
         )
 
         self.renderPage()

@@ -1,9 +1,10 @@
 # IND320LjosNorth Repo
-- Version: 3.0
+- Version: 4.0
 - Author: LjosNorth
 
 :point_up: [This Git Repository](https://github.com/LjosNorth/IND320LjosNorth/tree/main)\
 :spider_web: [Streamlit website](https://ind320ljosnorth.streamlit.app/)
+
 ### Folder structure:
 ```bash
 .
@@ -26,7 +27,8 @@
 ├── notebooks
 │   ├── Oblig1.ipynb
 │   ├── Oblig2.ipynb
-│   └── Oblig3.ipynb
+│   ├── Oblig3.ipynb
+│   └── oblig4.ipynb
 ├── Oblig
 │   ├── Oblig1
 │   │   ├── Oblig1.html
@@ -34,26 +36,36 @@
 │   ├── Oblig2
 │   │   ├── 2026-10-20 ind320Oblig2.mp4
 │   │   └── Oblig2.html
-│   └── Oblig3
-│       └── Oblig3.html
+│   ├── Oblig3
+│   │   └── Oblig3.html
+│   └── Oblig4
+│       ├── task.txt
+│       ├── timezones.md
+│       ├── fillings_forecast.md
+│       ├── fillings_forecast.py
+│       └── remaining_work.md
 ├── pages
 │   ├── home.py
+│   ├── mapsPage.py
+│   ├── correlation.py
 │   ├── plotData.py
 │   ├── reservoirAnalysis.py
-│   ├── settings.py
-│   ├── tabularData.py
+│   ├── reservoirPred.py
 │   ├── transmissionsPlot.py
 │   └── weatherAnalysis.py
+├── static
+│   └── map_style.json
 ├── utils
 │   ├── Analysis.py
+│   ├── MapHelper.py
 │   ├── areaSelect.py
 │   ├── dataLoaders.py
-│   ├── decorators.py
+│   ├── fillingsForecast.py
 │   ├── fixit.py
 │   ├── meteo.py
+│   ├── plotTheme.py
 │   ├── reservoirsSelect.py
-│   ├── sessionstatehandler.py
-│   └── UserRoles.py
+│   └── timezone_check.py
 ├── CHANGELOG.md
 ├── pyproject.toml
 ├── README.md
@@ -70,4 +82,3 @@ uv run streamlit run streamlit_app.py
 ```
 ^note parts will not function as secrets will not be provided
 
-Starting Oblig 3 - (not yet) Read [Changelog](CHANGELOG.md)

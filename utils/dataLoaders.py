@@ -2,8 +2,11 @@
 Loads various data, is called elsewhere to be made use of
 """
 
+import io
 from pathlib import Path
 
+import csv
+import geopandas as gpd
 import pandas as pd
 import requests
 import streamlit as st
@@ -21,6 +24,92 @@ MAGASIN_RENAME = {
     "fyllingsgrad_forrige_uke": "filled degree last week",
     "endring_fyllingsgrad": "change in filled degree",
 }
+
+# NVE precipitation regions -> Magasinstatistikk water areas (VASS 1-3)
+VASS_AREA_MAP = {"RS": 1, "RØ": 1, "RV": 2, "RM": 3, "RN": 3}
+
+
+@st.cache_data
+def load_area_geometries() -> list[gpd.GeoDataFrame]:
+    """Load the NVE area polygons as a [EL, NO, VASS] list of GeoDataFrames.
+
+    Each frame gets standard ``omrType``, ``omrnr`` and ``name`` columns so
+    it uses the same area codes as Magasinstatistikk. The water areas are
+    built from the NVE precipitation regions: RS+RØ -> VASS1, RV -> VASS2,
+    RM+RN -> VASS3.
+    """
+    ROOT = Path(__file__).resolve().parent.parent
+    REGION_DIR = ROOT / "data" / "regions"
+
+    el = gpd.read_file(REGION_DIR / "electricity_areas.geojson")
+    el["omrnr"] = el["budomr"].str.extract(r"(\d)").astype(int)
+    el["omrType"] = "EL"
+    el["name"] = el["budomr"]
+
+    precip = gpd.read_file(REGION_DIR / "precipitation_areas.geojson")
+    precip["omrnr"] = precip["REGION"].map(VASS_AREA_MAP)
+    vass = precip.dissolve(by="omrnr").reset_index()
+    vass["omrType"] = "VASS"
+    vass["name"] = "VASS" + vass["omrnr"].astype(str)
+
+    no = el[["geometry"]].dissolve().reset_index(drop=True)
+    no["omrType"] = "NO"
+    no["omrnr"] = 0
+    no["name"] = "Norway total"
+
+    # Simplify slightly for smaller deck payloads at national zoom.
+    frames = [el, no, vass]
+    for frame in frames:
+        frame["geometry"] = frame.geometry.simplify(
+            0.005, preserve_topology=True
+        )
+    return frames
+
+
+# Weather regions -> Magasinstatistikk area codes
+WEATHER_AREAS = {
+    "EL": [(1, "NO1"), (2, "NO2"), (3, "NO3"), (4, "NO4"), (5, "NO5")],
+    "VASS": [(1, "VASS1"), (2, "VASS2"), (3, "VASS3")],
+    "NO": [(0, "NO")],
+}
+
+# property -> (unit, aggregation)
+WEATHER_PROPERTIES = {
+    "temperature_2m": ("°C", "mean"),
+    "precipitation": ("mm", "sum"),
+    "wind_speed_10m": ("m/s", "mean"),
+}
+
+
+@st.cache_data(show_spinner="Aggregating weather for the map…")
+def weatherByArea(
+    areaType: str,
+    property: str,
+    start: str,
+    end: str,
+) -> pd.DataFrame:
+    """Aggregate one weather property per Magasinstatistikk area.
+
+    Returns columns ``omrType``, ``omrnr`` and ``"<property> (<unit>)"``,
+    ready to merge onto the geometry from ``load_area_geometries``.
+    """
+    unit, how = WEATHER_PROPERTIES[property]
+    column = f"{property} ({unit})"
+
+    rows = []
+    for areaNr, region in WEATHER_AREAS[areaType]:
+        data = load_mongoDB_weather_data(
+            region=region, startDate=start, endDate=end
+        )
+        if data.empty:
+            value = float("nan")
+        elif how == "sum":
+            value = float(data[property].sum())
+        else:
+            value = float(data[property].mean())
+        rows.append({"omrType": areaType, "omrnr": areaNr, column: value})
+
+    return pd.DataFrame(rows)
 
 
 # loading the reservoirs data
@@ -61,7 +150,6 @@ def load_magazine_data_api(start=None, end=None):
         magasinDF = magasinDF[magasinDF["date (y-m-d)"] >= pd.Timestamp(start)]
     if end is not None:
         magasinDF = magasinDF[magasinDF["date (y-m-d)"] <= pd.Timestamp(end)]
-
     return magasinDF.sort_values("date (y-m-d)").reset_index(drop=True)
 
 
@@ -126,3 +214,27 @@ def load_mongoDB_weather_data(
         data = data.sort_values("time").reset_index(drop=True)
 
     return data
+
+
+@st.cache_data
+def load_NorgesBank_Data(
+    last: int = 5, start: str | None = None
+) -> pd.DataFrame:
+    """Download EUR/USD rates against NOK from Norges Bank.
+
+    Parameters:
+        last:  number of latest observations per currency (default 5)
+        start: first date to download, e.g. "2019-01-01". Overrides ``last``.
+    """
+    url = "https://data.norges-bank.no/api/data/EXR/B.EUR+USD.NOK.SP"
+    params = {"format": "csv"}
+    params["startPeriod" if start else "lastNObservations"] = start or last
+    r = requests.get(url, params=params, timeout=20)
+    r.raise_for_status()
+    df = pd.read_csv(io.StringIO(r.text), sep=";", parse_dates=["TIME_PERIOD"])
+    return df.pivot(index="TIME_PERIOD", columns="BASE_CUR", values="OBS_VALUE")
+
+
+if __name__ == "__main__":
+    df = load_NorgesBank_Data()
+    print(df)
